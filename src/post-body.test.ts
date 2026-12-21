@@ -108,6 +108,69 @@ describe("markdown conversion", () => {
   });
 });
 
+describe("marks", () => {
+  const link = { type: "link", attrs: { href: "https://x.test" } };
+  const render = (...marks: object[]) =>
+    toMarkdown(paragraph(text("npm", marks)));
+
+  test("keeps code innermost whatever the mark order", () => {
+    assert.equal(render(link, { type: "code" }), "[`npm`](https://x.test)");
+    assert.equal(render({ type: "code" }, link), "[`npm`](https://x.test)");
+    assert.equal(render({ type: "strong" }, { type: "code" }), "**`npm`**");
+  });
+
+  test("keeps strikethrough", () => {
+    assert.equal(render({ type: "strikethrough" }), "~~npm~~");
+  });
+
+  test("handles long whitespace runs in linear time", () => {
+    const value = `a${" ".repeat(40_000)}b`;
+    const started = performance.now();
+    assert.equal(toMarkdown(paragraph(text(value))), value);
+    assert.ok(performance.now() - started < 500);
+  });
+});
+
+describe("nodes without text content", () => {
+  test("leaves a visible marker for an embed", () => {
+    const embed = { type: "someEmbed", attrs: { id: "abc" } };
+    assert.equal(
+      toMarkdown({ type: "doc", content: [embed] }),
+      "[someEmbed omitted]"
+    );
+  });
+
+  test("keeps the label of an inline node", () => {
+    const mention = { type: "mention", attrs: { label: "Jane Doe" } };
+    assert.equal(
+      toMarkdown(paragraph(text("Thanks to "), mention, text("!"))),
+      "Thanks to [mention: Jane Doe]!"
+    );
+  });
+});
+
+describe("block boundaries", () => {
+  test("keeps a heading with a hard break on one line", () => {
+    const heading = {
+      type: "heading",
+      attrs: { level: 2 },
+      content: [text("Part one"), { type: "hard_break" }, text("Subtitle")],
+    };
+    assert.equal(
+      toMarkdown({ type: "doc", content: [heading] }),
+      "## Part one Subtitle"
+    );
+  });
+
+  test("fences code that itself contains a fence", () => {
+    const block = { type: "code_block", content: [text("```js\n1\n```")] };
+    assert.equal(
+      toMarkdown({ type: "doc", content: [block] }),
+      "````\n```js\n1\n```\n````"
+    );
+  });
+});
+
 describe("formatPostBody", () => {
   const post = { title: "T", body: JSON.stringify(doc) };
 

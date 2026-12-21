@@ -27,6 +27,10 @@ interface PmNode {
 const BLOCK_SEPARATOR = "\n\n";
 const MAX_HEADING_LEVEL = 6;
 const PAYWALL_MARKER = "<!-- paywall -->";
+const MIN_FENCE_LENGTH = 3;
+
+// Attributes that identify a node with no text of its own, best first.
+const LABEL_ATTRS = ["label", "title", "url", "number"];
 
 export function formatPostBody(post: unknown, format: BodyFormat): unknown {
   if (format === "prosemirror" || !isRecord(post) || !("body" in post)) {
@@ -80,7 +84,8 @@ function renderBlock(node: PmNode): string {
     case "paragraph":
       return renderInline(children);
     case "heading":
-      return `${"#".repeat(headingLevel(node))} ${renderInline(children)}`;
+      // A line break would push the rest of the text out of the heading.
+      return `${"#".repeat(headingLevel(node))} ${renderInline(children).replaceAll("\n", " ")}`;
     case "bullet_list":
       return renderList(children, () => "- ");
     case "ordered_list":
@@ -88,7 +93,7 @@ function renderBlock(node: PmNode): string {
     case "blockquote":
       return prefixLines(renderBlocks(children), "> ");
     case "code_block":
-      return "```\n" + renderInline(children) + "\n```";
+      return renderCodeBlock(renderInline(children));
     case "horizontal_rule":
       return "---";
     case "paywall":
@@ -98,12 +103,30 @@ function renderBlock(node: PmNode): string {
     case "button":
       return `[${attr(node, "text")}](${attr(node, "url")})`;
     default:
+      if (children.length === 0) {
+        return describeLeaf(node);
+      }
       // Wrappers (captionedImage, subscribeWidget, ...) and unknown nodes:
       // keep whatever content they hold.
       return children.some((child) => child.type === "text")
         ? renderInline(children)
         : renderBlocks(children);
   }
+}
+
+// Embeds, mentions, and the like hold no text. Mark the spot so the reader
+// knows something is missing: "[mention: Jane Doe]", "[someEmbed omitted]".
+function describeLeaf(node: PmNode): string {
+  const label = LABEL_ATTRS.map((key) => attr(node, key)).find(Boolean);
+  return label ? `[${node.type}: ${label}]` : `[${node.type} omitted]`;
+}
+
+// The fence must be longer than any backtick run in the code it wraps.
+function renderCodeBlock(code: string): string {
+  const runs = code.match(/`+/g) ?? [];
+  const longest = runs.reduce((max, run) => Math.max(max, run.length), 0);
+  const fence = "`".repeat(Math.max(MIN_FENCE_LENGTH, longest + 1));
+  return `${fence}\n${code}\n${fence}`;
 }
 
 function renderList(
@@ -136,19 +159,24 @@ function renderInline(nodes: PmNode[]): string {
 
 // Delimiters must hug the text: "**bold **word" is not bold in Markdown.
 function applyMarks(text: string, marks: PmMark[]): string {
-  const [, lead, core, trail] = text.match(/^(\s*)(.*?)(\s*)$/s) ?? ["", "", text, ""];
+  const core = text.trim();
   if (!core) {
     return text;
   }
+  const start = text.indexOf(core);
+  const lead = text.slice(0, start);
+  const trail = text.slice(start + core.length);
 
-  let result = core;
+  // Markdown inside a code span is literal, so code goes on first.
+  const isCode = marks.some((mark) => mark.type === "code");
+  let result = isCode ? `\`${core}\`` : core;
   for (const mark of marks) {
     if (mark.type === "strong") {
       result = `**${result}**`;
     } else if (mark.type === "em") {
       result = `_${result}_`;
-    } else if (mark.type === "code") {
-      result = `\`${result}\``;
+    } else if (mark.type === "strikethrough" || mark.type === "strike") {
+      result = `~~${result}~~`;
     } else if (mark.type === "link") {
       result = `[${result}](${String(mark.attrs?.href ?? "")})`;
     }

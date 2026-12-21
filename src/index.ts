@@ -55,6 +55,9 @@ const writeAnnotations = {
 };
 
 // --- Shared input schemas ---
+//
+// Tools take strict objects: a misspelled argument is an error, not a silent
+// fall back to the default (which for writes can mean emailing people).
 
 const publicationParam = z
   .string()
@@ -87,7 +90,7 @@ const SEARCH_MAX_QUERY_CHARS = 512;
 const MAX_SECTION_ID = 2_147_483_647;
 const sectionIdSchema = z.number().int().min(1).max(MAX_SECTION_ID);
 
-const emailSchema = z.string().email();
+const emailSchema = z.email();
 
 // Tool 1: list_publications
 server.registerTool(
@@ -125,7 +128,7 @@ server.registerTool(
     description:
       "List posts published by a Substack publication. Returns { posts, next }: each post has post_id, title, subtitle, audience, postDate, urlSlug, coverImage, and section ({ id, name, slug }, or null for the main publication). `next` is a cursor for the following page, or null on the last page. Use urlSlug with get_post or get_post_stats.",
     annotations: readOnlyAnnotations,
-    inputSchema: {
+    inputSchema: z.strictObject({
       publication: publicationParam,
       startDate: dateParam(
         "Filter posts published on or after this date (YYYY-MM-DD)."
@@ -160,7 +163,7 @@ server.registerTool(
         .describe(
           "Pagination cursor from a previous list_posts response. Pass this to get the next page of results."
         ),
-    },
+    }),
   },
   async (
     {
@@ -202,7 +205,7 @@ server.registerTool(
     description:
       "Full-text search across a publication's published posts, ordered by relevance. Returns { posts } with the same fields as list_posts (no pagination).",
     annotations: readOnlyAnnotations,
-    inputSchema: {
+    inputSchema: z.strictObject({
       publication: publicationParam,
       query: z
         .string()
@@ -216,7 +219,7 @@ server.registerTool(
         .max(SEARCH_MAX_RESULTS)
         .optional()
         .describe(`Maximum number of posts to return (1-${SEARCH_MAX_RESULTS}). Default 20.`),
-    },
+    }),
   },
   async ({ publication, query, maxResults }, { signal }) =>
     runTool(async () => {
@@ -238,7 +241,7 @@ server.registerTool(
     description:
       "Get a post by its URL slug, including its full body. Returns post_id, title, subtitle, audience, postDate, urlSlug, coverImage, authors, section, and body (Markdown by default).",
     annotations: readOnlyAnnotations,
-    inputSchema: {
+    inputSchema: z.strictObject({
       publication: publicationParam,
       urlSlug: urlSlugParam,
       bodyFormat: z
@@ -247,7 +250,7 @@ server.registerTool(
         .describe(
           "How to return the body: 'markdown' (default), 'prosemirror' (the raw JSON string from the API), or 'none' to omit it and return metadata only."
         ),
-    },
+    }),
   },
   async ({ publication, urlSlug, bodyFormat }, { signal }) =>
     runTool(async () => {
@@ -270,10 +273,10 @@ server.registerTool(
     description:
       "Get engagement statistics for a post by its URL slug: recipients, opens, clicks, views, new free and paid subscriptions, and estimated revenue increase. Podcast and video posts add podcast downloads, Apple Podcasts and Spotify downloads, video plays, and minutes watched when available.",
     annotations: readOnlyAnnotations,
-    inputSchema: {
+    inputSchema: z.strictObject({
       publication: publicationParam,
       urlSlug: urlSlugParam,
-    },
+    }),
   },
   async ({ publication, urlSlug }, { signal }) =>
     runTool(async () => {
@@ -295,11 +298,11 @@ server.registerTool(
     description:
       "Get daily subscriber counts, newest first. Each row has date, total_email_subscribers (free + paid), paid_subscribers, and free_trial, comp, gift, lifetime, and founding counts. Free subscribers = total minus paid. Without dates, returns roughly the last year.",
     annotations: readOnlyAnnotations,
-    inputSchema: {
+    inputSchema: z.strictObject({
       publication: publicationParam,
       startDate: dateParam("Start of date range (YYYY-MM-DD, inclusive)."),
       endDate: dateParam("End of date range (YYYY-MM-DD, inclusive)."),
-    },
+    }),
   },
   async ({ publication, startDate, endDate }, { signal }) =>
     runTool(async () => {
@@ -321,10 +324,10 @@ server.registerTool(
     description:
       "Look up a subscriber by email address. Returns user_id, subscription_id, membershipType (paying, comp, free, gift), expiry, firstPaymentAt, nextChargeDate, subscription plan details, stripe_customer_id, hasBounce, and social handles. Errors with 404 if the address is not a subscriber.",
     annotations: readOnlyAnnotations,
-    inputSchema: {
+    inputSchema: z.strictObject({
       publication: publicationParam,
       email: emailSchema.describe("The subscriber's email address."),
-    },
+    }),
   },
   async ({ publication, email }, { signal }) =>
     runTool(async () => {
@@ -351,7 +354,7 @@ function registerWriteTools() {
       title: "Import Subscribers",
       description: `Add up to ${IMPORT_MAX_EMAILS} email addresses as subscribers to a publication. This changes the subscriber list and, unless sendWelcomeEmails is false, emails every address. Substack queues the import, so new subscribers can take a moment to appear. Confirm the list with the user before calling.`,
       annotations: writeAnnotations,
-      inputSchema: {
+      inputSchema: z.strictObject({
         publication: publicationParam,
         emailAddresses: z
           .array(emailSchema)
@@ -371,7 +374,7 @@ function registerWriteTools() {
           .min(1)
           .optional()
           .describe("Optional source label passed to Substack with the import."),
-      },
+      }),
     },
     async (
       { publication, emailAddresses, sendWelcomeEmails, source },
@@ -400,7 +403,7 @@ function registerWriteTools() {
       title: "Comp Subscription",
       description: `Grant an email address free access to a paid subscription. Creates the subscription if the address is not a subscriber, and extends it if the address already has a paid one. Pass subscriptionLength or expirationDate, not both; with neither, the comp runs ${COMP_DEFAULT_DAYS} days. Returns { expirationDate }. This gives away paid access and repeating the call can extend it further, so confirm with the user before calling.`,
       annotations: writeAnnotations,
-      inputSchema: {
+      inputSchema: z.strictObject({
         publication: publicationParam,
         email: emailSchema.describe("The email address to comp."),
         subscriptionLength: z
@@ -423,7 +426,7 @@ function registerWriteTools() {
           ),
         sectionEmailSettings: z
           .array(
-            z.object({
+            z.strictObject({
               sectionId: sectionIdSchema,
               setting: z.enum(SECTION_EMAIL_SETTINGS),
             })
@@ -432,7 +435,7 @@ function registerWriteTools() {
           .describe(
             "Per-section email settings: 'on' sends that section's emails, 'off' does not. Overrides section defaults; the subscriber's own settings still win."
           ),
-      },
+      }),
     },
     async ({ publication, email, ...compRequest }, { signal }) =>
       runTool(async () => {
