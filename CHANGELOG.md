@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
 ### Security
 
 - Fixed a regex in the Markdown converter that could freeze the server for 20 seconds or more on a post with a very long run of spaces.
