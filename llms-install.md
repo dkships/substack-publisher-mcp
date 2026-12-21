@@ -13,8 +13,9 @@ MCP server for Substack's official Publisher API. Query posts, analytics, and su
 git clone https://github.com/dkships/substack-publisher-mcp.git
 cd substack-publisher-mcp
 npm install
-npm run build
 ```
+
+`npm install` also builds `dist/`. The package is not on npm; do not use `npx`.
 
 ## Configuration
 
@@ -55,15 +56,15 @@ SUBSTACK_ENABLE_WRITE_TOOLS=true
 
 ## Available Tools
 
-- `list_publications` — List configured publications
-- `list_posts` — List published posts with filtering
-- `search_posts` — Full-text search across published posts
-- `get_post` — Get a post and its body (Markdown by default) by URL slug
-- `get_post_stats` — Get engagement stats for a post
-- `get_subscriber_counts` — Get daily subscriber counts by type
-- `get_subscriber` — Look up a subscriber by email
+- `list_publications`: List configured publications
+- `list_posts`: List published posts with filtering
+- `search_posts`: Full-text search across published posts
+- `get_post`: Get a post and its body (Markdown by default) by URL slug
+- `get_post_stats`: Get engagement stats for a post
+- `get_subscriber_counts`: Get daily subscriber counts by type
+- `get_subscriber`: Look up a subscriber by email
 
 Only with `SUBSTACK_ENABLE_WRITE_TOOLS=true` (both act on the live publication; confirm with the user before calling):
 
-- `import_subscribers` — Add up to 100 email addresses as subscribers (sends welcome emails by default)
-- `comp_subscription` — Grant an email address free access to a paid subscription
+- `import_subscribers`: Add up to 100 email addresses as subscribers (sends welcome emails by default)
+- `comp_subscription`: Grant an email address free access to a paid subscription

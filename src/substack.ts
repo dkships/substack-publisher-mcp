@@ -110,6 +110,13 @@ const MAX_SNIPPET_CHARS = 200;
 
 const REDACTED = "[REDACTED]";
 
+const MIN_SERVER_ERROR = 500;
+const UNCERTAIN_WRITE_HINT =
+  "The change may still have been applied. Check the subscriber's current state before retrying.";
+
+// The request may have reached Substack, but its outcome is unknown.
+class UncertainOutcomeError extends Error {}
+
 type HttpMethod = "GET" | "POST";
 const JSON_MEDIA_TYPE = "application/json";
 
@@ -149,7 +156,14 @@ async function sendRedacted(
     return await sendRequest(call, apiKey, signal);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(message.replaceAll(apiKey, REDACTED));
+    const redacted = message.replaceAll(apiKey, REDACTED);
+
+    // Repeating a write can extend a comp or resend a welcome email.
+    const isUncertainWrite =
+      call.method === "POST" && error instanceof UncertainOutcomeError;
+    throw new Error(
+      isUncertainWrite ? `${redacted} ${UNCERTAIN_WRITE_HINT}` : redacted
+    );
   }
 }
 
@@ -184,6 +198,8 @@ async function sendRequest(
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      // A redirected POST could hand subscriber emails to another host.
+      redirect: method === "POST" ? "error" : "follow",
       signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
     });
   } catch (error) {
@@ -214,6 +230,9 @@ async function sendRequest(
     if (status === 429) {
       throw new Error(`Rate limited (429): ${body}`);
     }
+    if (status >= MIN_SERVER_ERROR) {
+      throw new UncertainOutcomeError(`API error (${status}): ${body}`);
+    }
     throw new Error(`API error (${status}): ${body}`);
   }
 
@@ -233,7 +252,7 @@ async function sendRequest(
     return JSON.parse(text);
   } catch {
     const contentType = response.headers.get("content-type") ?? "unknown";
-    throw new Error(
+    throw new UncertainOutcomeError(
       `Expected JSON from ${path} but got ${contentType}: ${text.replaceAll(apiKey, REDACTED).slice(0, MAX_SNIPPET_CHARS)}`
     );
   }
@@ -243,19 +262,23 @@ async function sendRequest(
 function describeFetchError(error: unknown, path: string): Error {
   const name = (error as { name?: string } | null)?.name;
   if (name === "TimeoutError") {
-    return new Error(
+    return new UncertainOutcomeError(
       `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s: ${path}`
     );
   }
   if (name === "AbortError") {
-    return new Error(`Request cancelled: ${path}`);
+    return new UncertainOutcomeError(`Request cancelled: ${path}`);
   }
 
   const cause = (error as { cause?: unknown } | null)?.cause;
   if (cause instanceof Error) {
-    return new Error(`Network error calling Substack (${path}): ${cause.message}`);
+    return new UncertainOutcomeError(
+      `Network error calling Substack (${path}): ${cause.message}`
+    );
   }
-  return error instanceof Error ? error : new Error(String(error));
+  return new UncertainOutcomeError(
+    error instanceof Error ? error.message : String(error)
+  );
 }
 
 // --- Tool result helpers ---

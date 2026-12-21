@@ -34,8 +34,9 @@ The server is read-only unless you set `SUBSTACK_ENABLE_WRITE_TOOLS=true`, which
 
 - The server does not store, cache, or transmit your data anywhere other than between your MCP client and the Substack Publisher API.
 - The API key is read from environment variables only (`SUBSTACK_API_KEY` / `SUBSTACK_API_KEY_<NAME>`). It is never written to disk or logged, and it is redacted from error messages if the API echoes it back.
-- The base URL is hardcoded to `https://publisher-api.substack.com/v1`; user input cannot redirect requests to another host.
+- The base URL is hardcoded to `https://publisher-api.substack.com/v1`; user input cannot redirect requests to another host. Writes refuse HTTP redirects, so subscriber email addresses are not forwarded elsewhere.
 - URL path parameters (`urlSlug`, `email`) are `encodeURIComponent`-escaped before they reach the API.
+- Tools reject arguments they do not recognize, so a misspelled option cannot silently trigger a default.
 
 ## Hardening notes for operators
 

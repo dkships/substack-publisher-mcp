@@ -297,6 +297,21 @@ describe("apiPost", () => {
     assert.equal(headers["content-type"], "application/json");
   });
 
+  test("refuses redirects, which could forward subscriber emails", async () => {
+    const fetchMock = mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response(null, { status: 202 })
+    );
+    await apiPost("/subscribers", "key", {});
+    await apiRequest("/posts", "key");
+
+    const redirects = fetchMock.mock.calls.map(
+      (call) => (call.arguments[1] as RequestInit).redirect
+    );
+    assert.deepEqual(redirects, ["error", "follow"]);
+  });
+
   test("returns null for a 202 with no body", async () => {
     mock.method(
       globalThis,
@@ -319,6 +334,46 @@ describe("apiPost", () => {
         assert.doesNotMatch(error.message, /sk-abc/);
         return true;
       }
+    );
+  });
+});
+
+describe("uncertain write outcomes", () => {
+  afterEach(() => mock.restoreAll());
+
+  const HINT = /may still have been applied.*before retrying/;
+  const respondWith = (respond: () => Response) =>
+    mock.method(globalThis, "fetch", async () => respond());
+  const timeOut = () => {
+    throw new DOMException("timed out", "TimeoutError");
+  };
+
+  test("warns when a write may have gone through", async () => {
+    const responses = [
+      timeOut,
+      () => new Response("bad gateway", { status: 502 }),
+      () => new Response("Accepted", { status: 202 }),
+    ];
+    for (const respond of responses) {
+      respondWith(respond);
+      await assert.rejects(() => apiPost("/subscribers", "key", {}), HINT);
+      mock.restoreAll();
+    }
+  });
+
+  test("adds no warning when the API rejected the write", async () => {
+    respondWith(() => new Response("bad email", { status: 400 }));
+    await assert.rejects(
+      () => apiPost("/subscribers", "key", {}),
+      (error: Error) => !HINT.test(error.message)
+    );
+  });
+
+  test("adds no warning to reads", async () => {
+    respondWith(timeOut);
+    await assert.rejects(
+      () => apiRequest("/posts", "key"),
+      (error: Error) => !HINT.test(error.message)
     );
   });
 });
