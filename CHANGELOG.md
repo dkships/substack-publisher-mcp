@@ -4,6 +4,25 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+### Security
+
+- Fixed a regex in the Markdown converter that could freeze the server for 20 seconds or more on a post with a very long run of spaces.
+- Write tools refuse HTTP redirects, so subscriber email addresses cannot be forwarded to another host.
+- Bumped the `cross-spawn` transitive dependency to 7.1.2, clearing a critical Windows advisory. This server never loads it.
+- CI actions are pinned to commit SHAs.
+
+### Changed
+
+- **Breaking:** tools reject arguments they don't recognize. Before, `sendWelcomeEmail: false` (a typo for `sendWelcomeEmails`) was dropped and the welcome emails went out.
+- When a write times out, loses its connection, or gets a server error, the message says the change may still have been applied and to check before retrying.
+- `npm install` in a clone now builds the server; the separate `npm run build` step is gone from setup.
+- Rewrote the README, with a corrected comparison of Substack MCP servers. It wrongly said no other server supports several publications.
+
+### Fixed
+
+- `get_post` Markdown marks embeds, mentions, and other nodes without text (`[youtube2 omitted]`) instead of dropping them silently.
+- `get_post` Markdown keeps strikethrough, renders linked or bold inline code correctly, keeps headings with a line break on one line, and fences code that contains a fence.
+
 ## [1.3.0] - 2026-11-25
 
 ### Added

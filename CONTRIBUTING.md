@@ -1,7 +1,5 @@
 # Contributing to substack-publisher-mcp
 
-Thanks for your interest in contributing!
-
 ## Development Setup
 
 1. Clone the repo and install dependencies:

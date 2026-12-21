@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-labelledby="t"><title id="t">Example: asking how many subscribers a publication gained this month, and the answer with a 30-day chart. Sample data.</title>
+<rect width="1200" height="480" rx="16" fill="#1D2657"/>
+<text x="56" y="104.0" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="58" fill="#F1F4FF" text-anchor="start">How many</text>
+<text x="56" y="171.28" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="58" fill="#F1F4FF" text-anchor="start">subscribers did I</text>
+<text x="56" y="238.56" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="58" fill="#F1F4FF" text-anchor="start">gain this month?</text>
+<text x="56" y="308.0" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="25" fill="#AEB9E8" text-anchor="start">You gained 660. You now have 25,000</text>
+<text x="56" y="343.0" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="25" fill="#AEB9E8" text-anchor="start">email subscribers, 500 of them paid.</text>
+<polyline points="610.0,342.0 628.4,337.1 646.8,333.2 665.2,327.6 683.7,323.4 702.1,320.2 720.5,315.6 738.9,309.7 757.3,305.4 775.7,301.9 794.1,296.7 812.6,262.9 831.0,238.0 849.4,222.8 867.8,213.0 886.2,205.3 904.6,199.3 923.0,194.4 941.4,188.7 959.9,184.9 978.3,180.3 996.7,175.0 1015.1,170.8 1033.5,151.8 1051.9,138.5 1070.3,129.7 1088.8,123.0 1107.2,118.1 1125.6,113.9 1144.0,110.0" fill="none" stroke="#FF86AE" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1144.0" cy="110.0" r="9" fill="#FF86AE"/>
+<text x="1144.0" y="86.0" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="33.0" fill="#F1F4FF" text-anchor="end">25,000</text>
+<text x="610.0" y="377.2" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="22" fill="#AEB9E8" text-anchor="start">24,340</text>
+<text x="56" y="436" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="19.8" fill="#AEB9E8" text-anchor="start">get_subscriber_counts</text>
+<text x="1144" y="436" font-family="Charter,'Iowan Old Style',Cambria,Georgia,serif" font-size="19.8" fill="#AEB9E8" text-anchor="end">Sample data</text>
+</svg>
