@@ -2,10 +2,12 @@
 
 Ask Claude, Cursor, or any MCP client about your Substack: which posts got opened, how subscriber counts moved, what you wrote about a topic last year. This MCP server connects them to Substack's official [Publisher API](https://publisher-api.substack.com/v1/docs/).
 
+<p>
 <picture>
   <source media="(max-width: 600px)" srcset="assets/hero-narrow.svg">
   <img src="assets/hero-wide.svg" alt="Example question, &quot;How many subscribers did I gain this month?&quot;, answered with a 30-day subscriber chart. Sample data.">
 </picture>
+</p>
 
 It is read-only by default. Tools that add subscribers or give away paid access stay off until you [turn them on](#write-tools-opt-in).
 
